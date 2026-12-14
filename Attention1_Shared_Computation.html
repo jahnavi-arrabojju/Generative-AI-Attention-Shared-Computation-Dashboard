@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generative AI Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Segoe UI,Arial,sans-serif;
+  background:#f4f6fb;
+  color:#182238;
+}
+header{
+  background:linear-gradient(120deg,#191d3b,#5145b9);
+  color:white;
+  padding:30px 5%;
+}
+header h1{margin:0;font-size:27px}
+header p{color:#ddd;margin-bottom:0}
+.container{max-width:1250px;margin:28px auto;padding:0 20px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px;
+}
+.card{
+  background:white;
+  border:1px solid #e8eaf2;
+  border-radius:17px;
+  padding:23px;
+  box-shadow:0 5px 22px #1e28500a;
+}
+.card h2{font-size:19px;margin:0 0 7px}
+.sub,.muted{color:#718096;font-size:13px}
+label{
+  display:block;
+  font-size:13px;
+  font-weight:650;
+  margin:15px 0 8px;
+}
+textarea,input{
+  width:100%;
+  padding:13px;
+  border:1px solid #dfe3ed;
+  border-radius:10px;
+  font:14px Arial,sans-serif;
+  background:#fbfcff;
+  color:#182238;
+  outline:none;
+}
+textarea{
+  min-height:105px;
+  resize:vertical;
+  line-height:1.5;
+}
+textarea:focus,input:focus{border-color:#6558e8}
+button{
+  border:0;
+  border-radius:10px;
+  padding:12px 18px;
+  background:#6558e8;
+  color:white;
+  font-weight:650;
+  cursor:pointer;
+  margin-top:15px;
+}
+button.secondary{background:#e9e7ff;color:#5145b9}
+button:disabled{opacity:.45;cursor:not-allowed}
+.result{
+  margin-top:18px;
+  padding:16px;
+  border-radius:12px;
+  background:#f7f7ff;
+  border:1px solid #e7e5ff;
+  min-height:65px;
+  overflow-wrap:anywhere;
+}
+.answer{
+  font-size:23px;
+  font-weight:750;
+  color:#5145b9;
+  line-height:1.5;
+}
+.status{
+  background:white;
+  border:1px solid #e8eaf2;
+  border-radius:12px;
+  padding:14px;
+  margin-bottom:12px;
+  font-size:13px;
+}
+.dot{
+  display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#e5a52b;
+  margin-right:8px;
+}
+.dot.ready{background:#12a895}
+.full{grid-column:1/-1}
+.metrics{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-top:15px;
+}
+.metric{
+  background:#f7f8fc;
+  border-radius:11px;
+  padding:14px;
+}
+.metric b{
+  display:block;
+  font-size:22px;
+  margin-bottom:4px;
+}
+.metric span{font-size:12px;color:#718096}
+.chip{
+  display:inline-block;
+  background:#e3f7f2;
+  color:#087d6e;
+  padding:7px 11px;
+  border-radius:20px;
+  font-size:12px;
+  margin:4px;
+}
+footer{
+  text-align:center;
+  color:#718096;
+  font-size:12px;
+  padding:30px;
+}
+
+/* PROBABILITY AND GRAPH STYLES */
+
+.probability-section{
+  margin-top:20px;
+  background:white;
+  border:1px solid #e8eaf2;
+  border-radius:17px;
+  padding:23px;
+  grid-column:1/-1;
+}
+
+.probability-section h2{
+  font-size:19px;
+  margin-bottom:8px;
+}
+
+.probability-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:20px;
+  margin-top:18px;
+}
+
+.probability-card{
+  background:#f7f8fc;
+  padding:18px;
+  border-radius:13px;
+}
+
+.probability-value{
+  font-size:28px;
+  font-weight:750;
+  color:#5145b9;
+  margin:12px 0;
+}
+
+.progress-bar{
+  width:100%;
+  height:12px;
+  background:#e5e7f0;
+  border-radius:20px;
+  overflow:hidden;
+}
+
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#6558e8,#12a895);
+  border-radius:20px;
+  transition:width .5s;
+}
+
+.graph-container{
+  margin-top:22px;
+  padding:20px;
+  background:#fbfcff;
+  border:1px solid #e8eaf2;
+  border-radius:13px;
+}
+
+@media(max-width:800px){
+  .grid{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  .metrics{grid-template-columns:1fr}
+  .probability-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Generative AI Dashboard</h1>
+  <p>Attention Mechanism · Shared Computation · NLP Analysis</p>
+</header>
+
+<div class="container">
+
+  <!-- ATTENTION MODEL STATUS -->
+  <div class="status">
+    <span class="dot" id="attentionDot"></span>
+    Attention AI: <span id="attentionStatus">Loading...</span>
+  </div>
+
+  <div class="grid">
+
+    <!-- SECTION 1: ATTENTION -->
+    <section class="card">
+
+      <h2>01 · Attention & Coreference</h2>
+      <p class="sub">
+        Identify the entity referred to by a pronoun using a pretrained AI model.
+      </p>
+
+      <label>Enter your sentence</label>
+      <textarea id="sentence">The trophy was placed inside the suitcase because it was valuable.</textarea>
+
+      <label>Enter the pronoun</label>
+      <input id="pronoun" value="it" placeholder="Example: it, he, she, they">
+
+      <button id="attentionBtn" disabled>
+        Analyze Attention
+      </button>
+
+      <div class="result" id="attentionResult">
+        <span class="muted">Your AI result will appear here.</span>
+      </div>
+
+      <div id="attentionDetails"></div>
+
+    </section>
+
+    <!-- SECTION 2: SHARED COMPUTATION -->
+    <section class="card">
+
+      <h2>02 · Shared Computation</h2>
+      <p class="sub">
+        Find the next word after a selected word in your sentence.
+      </p>
+
+      <label>Enter your sentence</label>
+      <textarea id="nextInput" placeholder="Enter a complete sentence">The student is studying Artificial Intelligence today.</textarea>
+
+      <label>Enter a word from your sentence</label>
+      <input id="targetWord" placeholder="Example: Artificial">
+
+      <button class="secondary" id="predictBtn">
+        Predict Next Word
+      </button>
+
+      <div class="result" id="sharedResult">
+        <span class="muted">
+          Your predicted next word will appear here.
+        </span>
+      </div>
+
+      <div id="sharedDetails"></div>
+
+    </section>
+
+    <!-- SECTION 3: SUMMARY -->
+    <section class="card full">
+
+      <h2>03 · Computation Summary</h2>
+      <p class="sub">Overview of the current analysis.</p>
+
+      <div class="metrics">
+
+        <div class="metric">
+          <b id="metricTokens">0</b>
+          <span>Input words</span>
+        </div>
+
+        <div class="metric">
+          <b id="metricGenerated">0</b>
+          <span>Next words identified</span>
+        </div>
+
+        <div class="metric">
+          <b id="metricAnswer">—</b>
+          <span>Resolved entity</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: PROBABILITY ANALYSIS -->
+
+    <section class="probability-section">
+
+      <h2>04 · Probability Analysis</h2>
+
+      <p class="sub">
+        Visual representation of Attention and Shared Computation results.
+      </p>
+
+      <div class="probability-grid">
+
+        <div class="probability-card">
+
+          <h3>Attention Probability</h3>
+
+          <div class="probability-value" id="attentionProbability">
+            0%
+          </div>
+
+          <div class="progress-bar">
+            <div class="progress-fill" id="attentionProgress"></div>
+          </div>
+
+          <p class="muted">
+            Model confidence score from the Question Answering model.
+          </p>
+
+        </div>
+
+        <div class="probability-card">
+
+          <h3>Next Word Probability</h3>
+
+          <div class="probability-value" id="nextProbability">
+            0%
+          </div>
+
+          <div class="progress-bar">
+            <div class="progress-fill" id="nextProgress"></div>
+          </div>
+
+          <p class="muted">
+            Certainty of retrieving the next word from the entered sentence.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="graph-container">
+
+        <h3>Attention Probability Graph</h3>
+        <canvas id="attentionChart"></canvas>
+
+      </div>
+
+      <div class="graph-container">
+
+        <h3>Shared Computation Graph</h3>
+        <canvas id="sharedChart"></canvas>
+
+      </div>
+
+      <div class="graph-container">
+
+        <h3>Overall Comparison Graph</h3>
+        <canvas id="comparisonChart"></canvas>
+
+      </div>
+
+    </section>
+
+  </div>
+</div>
+
+<footer>
+  Generative AI · Interactive NLP Learning Dashboard
+</footer>
+
+<script type="module">
+
+import { pipeline, env } from
+'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+
+env.allowLocalModels = false;
+
+let qaModel = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+}
+
+/* =====================================
+   LOAD ATTENTION MODEL
+===================================== */
+
+async function loadAttentionModel(){
+
+  try{
+
+    $('attentionStatus').textContent =
+      'Downloading AI model...';
+
+    qaModel = await pipeline(
+      'question-answering',
+      'Xenova/distilbert-base-cased-distilled-squad',
+      {dtype:'q8'}
+    );
+
+    $('attentionBtn').disabled = false;
+
+    $('attentionStatus').textContent = 'Ready';
+
+    $('attentionDot').classList.add('ready');
+
+  }
+  catch(error){
+
+    console.error(error);
+
+    $('attentionStatus').textContent =
+      'Model loading failed. Check internet connection.';
+
+    $('attentionResult').textContent =
+      'Attention model error: ' + error.message;
+
+  }
+
+}
+
+/* =====================================
+   ATTENTION BUTTON
+===================================== */
+
+$('attentionBtn').addEventListener('click',async()=>{
+
+  const sentence = $('sentence').value.trim();
+  const pronoun = $('pronoun').value.trim();
+
+  const result = $('attentionResult');
+  const details = $('attentionDetails');
+
+  if(!sentence || !pronoun){
+
+    result.textContent =
+      'Please enter both sentence and pronoun.';
+
+    return;
+  }
+
+  if(!qaModel){
+
+    result.textContent =
+      'Attention AI model is not ready yet.';
+
+    return;
+  }
+
+  $('attentionBtn').disabled = true;
+
+  result.textContent = 'Analyzing your sentence...';
+  details.innerHTML = '';
+
+  try{
+
+    const question =
+      `Which person, object, or entity does the pronoun "${pronoun}" refer to? Give the exact referring phrase from the sentence.`;
+
+    const output = await qaModel(question,sentence);
+
+    const answer = (output.answer || '').trim();
+    const confidence = Number(output.score || 0);
+
+    if(!answer){
+
+      result.textContent =
+        'No reference could be identified.';
+
+      return;
+    }
+
+    result.innerHTML = `
+      <strong>Predicted reference</strong>
+      <div class="answer">${escapeHTML(answer)}</div>
+      <p class="muted">
+        Model confidence: ${(confidence*100).toFixed(2)}%
+      </p>
+    `;
+
+    details.innerHTML = `
+      <p class="muted">
+        Pronoun analyzed: <b>${escapeHTML(pronoun)}</b><br>
+        Model: DistilBERT Question Answering<br>
+        This confidence is not a raw attention weight.
+      </p>
+    `;
+
+    $('metricAnswer').textContent = answer;
+
+    $('metricTokens').textContent =
+      sentence.split(/\s+/).filter(Boolean).length;
+
+  }
+  catch(error){
+
+    console.error(error);
+
+    result.textContent =
+      'Attention error: ' + error.message;
+
+  }
+  finally{
+
+    $('attentionBtn').disabled = false;
+
+  }
+
+});
+
+/* =====================================
+   SHARED COMPUTATION
+   FIND THE NEXT WORD IN SENTENCE
+===================================== */
+
+$('predictBtn').addEventListener('click',()=>{
+
+  const sentence = $('nextInput').value.trim();
+  const target = $('targetWord').value.trim();
+
+  const result = $('sharedResult');
+  const details = $('sharedDetails');
+
+  if(!sentence || !target){
+
+    result.innerHTML = `
+      <strong>Missing input</strong>
+      <p class="muted">
+        Please enter a sentence and a target word.
+      </p>
+    `;
+
+    return;
+  }
+
+  // Extract words while preserving punctuation
+  const words = sentence.match(/\S+/g) || [];
+
+  // Normalize words for comparison
+  function normalize(word){
+
+    return word
+      .toLowerCase()
+      .replace(/^[^\w]+|[^\w]+$/g,'');
+
+  }
+
+  // Find selected word
+  const targetIndex = words.findIndex(
+    word => normalize(word) === normalize(target)
+  );
+
+  if(targetIndex === -1){
+
+    result.innerHTML = `
+      <strong>Word not found</strong>
+      <p class="muted">
+        The selected word does not appear in your sentence.
+        Please enter an exact word from the sentence.
+      </p>
+    `;
+
+    details.innerHTML = '';
+
+    return;
+  }
+
+  // Check whether selected word is the last word
+  if(targetIndex === words.length-1){
+
+    result.innerHTML = `
+      <strong>No next word available</strong>
+      <p class="muted">
+        The selected word is the last word in your sentence.
+      </p>
+    `;
+
+    details.innerHTML = '';
+
+    $('metricGenerated').textContent = '0';
+
+    return;
+  }
+
+  // Retrieve actual next word
+  const nextWord = words[targetIndex+1];
+
+  // Display result
+  result.innerHTML = `
+    <strong>Predicted Next Word</strong>
+
+    <div class="answer">
+      ${escapeHTML(nextWord)}
+    </div>
+
+    <p class="muted">
+      Selected word: <b>${escapeHTML(words[targetIndex])}</b><br>
+      Word position: <b>${targetIndex+1}</b><br>
+      Next word position: <b>${targetIndex+2}</b>
+    </p>
+  `;
+
+  details.innerHTML = `
+    <p class="muted">Sentence sequence:</p>
+    <div class="chip">${escapeHTML(words[targetIndex])}</div>
+    <span>→</span>
+    <div class="chip">${escapeHTML(nextWord)}</div>
+    <p class="muted">
+      Method: Sequential word-context lookup.
+      The next word is retrieved directly from the entered sentence.
+    </p>
+  `;
+
+  $('metricTokens').textContent = words.length;
+
+  $('metricGenerated').textContent = '1';
+
+});
+
+/* =====================================
+   START
+===================================== */
+
+loadAttentionModel();
+
+</script>
+
+<!-- CHART.JS LIBRARY -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* =====================================
+   PROBABILITY VARIABLES
+===================================== */
+
+let attentionProbabilityValue = 0;
+let nextProbabilityValue = 0;
+
+
+/* =====================================
+   ATTENTION PROBABILITY GRAPH
+===================================== */
+
+const attentionGraph = new Chart(
+  document.getElementById('attentionChart'),
+  {
+    type:'bar',
+
+    data:{
+      labels:['Model Confidence'],
+
+      datasets:[{
+        label:'Attention Probability (%)',
+        data:[0],
+        backgroundColor:'#6558e8',
+        borderRadius:8
+      }]
+    },
+
+    options:{
+      responsive:true,
+
+      scales:{
+        y:{
+          beginAtZero:true,
+          max:100,
+          title:{
+            display:true,
+            text:'Probability (%)'
+          }
+        }
+      }
+    }
+  }
+);
+
+
+/* =====================================
+   SHARED COMPUTATION GRAPH
+===================================== */
+
+const sharedGraph = new Chart(
+  document.getElementById('sharedChart'),
+  {
+    type:'bar',
+
+    data:{
+      labels:['Next Word Retrieval'],
+
+      datasets:[{
+        label:'Lookup Certainty (%)',
+        data:[0],
+        backgroundColor:'#12a895',
+        borderRadius:8
+      }]
+    },
+
+    options:{
+      responsive:true,
+
+      scales:{
+        y:{
+          beginAtZero:true,
+          max:100,
+          title:{
+            display:true,
+            text:'Certainty (%)'
+          }
+        }
+      }
+    }
+  }
+);
+
+
+/* =====================================
+   COMPARISON GRAPH
+===================================== */
+
+const comparisonGraph = new Chart(
+  document.getElementById('comparisonChart'),
+  {
+    type:'bar',
+
+    data:{
+      labels:[
+        'Attention Model',
+        'Shared Computation'
+      ],
+
+      datasets:[{
+        label:'Percentage (%)',
+
+        data:[0,0],
+
+        backgroundColor:[
+          '#6558e8',
+          '#12a895'
+        ],
+
+        borderRadius:8
+      }]
+    },
+
+    options:{
+      responsive:true,
+
+      scales:{
+        y:{
+          beginAtZero:true,
+          max:100,
+
+          title:{
+            display:true,
+            text:'Percentage (%)'
+          }
+        }
+      }
+    }
+  }
+);
+
+
+/* =====================================
+   UPDATE PROBABILITY DISPLAY
+===================================== */
+
+function updateProbabilityGraphs(){
+
+  document.getElementById(
+    'attentionProbability'
+  ).textContent =
+    attentionProbabilityValue.toFixed(2)+'%';
+
+  document.getElementById(
+    'nextProbability'
+  ).textContent =
+    nextProbabilityValue.toFixed(2)+'%';
+
+
+  document.getElementById(
+    'attentionProgress'
+  ).style.width =
+    attentionProbabilityValue+'%';
+
+  document.getElementById(
+    'nextProgress'
+  ).style.width =
+    nextProbabilityValue+'%';
+
+
+  attentionGraph.data.datasets[0].data =
+    [attentionProbabilityValue];
+
+  attentionGraph.update();
+
+
+  sharedGraph.data.datasets[0].data =
+    [nextProbabilityValue];
+
+  sharedGraph.update();
+
+
+  comparisonGraph.data.datasets[0].data = [
+    attentionProbabilityValue,
+    nextProbabilityValue
+  ];
+
+  comparisonGraph.update();
+
+}
+
+
+/* =====================================
+   DETECT EXISTING ATTENTION RESULTS
+===================================== */
+
+const attentionObserver = new MutationObserver(()=>{
+
+  const result =
+    document.getElementById('attentionResult');
+
+  const match = result.innerText.match(
+    /Model confidence:\s*([\d.]+)%/
+  );
+
+  if(match){
+
+    attentionProbabilityValue = Math.min(
+      100,
+      Math.max(0,Number(match[1]))
+    );
+
+    updateProbabilityGraphs();
+
+  }
+
+});
+
+attentionObserver.observe(
+  document.getElementById('attentionResult'),
+  {
+    childList:true,
+    subtree:true,
+    characterData:true
+  }
+);
+
+
+/* =====================================
+   DETECT SHARED COMPUTATION RESULTS
+===================================== */
+
+const sharedObserver = new MutationObserver(()=>{
+
+  const result =
+    document.getElementById('sharedResult');
+
+  const text = result.innerText;
+
+  if(text.includes('Predicted Next Word')){
+
+    nextProbabilityValue = 100;
+
+    updateProbabilityGraphs();
+
+  }
+
+  else if(
+    text.includes('Word not found') ||
+    text.includes('No next word available') ||
+    text.includes('Missing input')
+  ){
+
+    nextProbabilityValue = 0;
+
+    updateProbabilityGraphs();
+
+  }
+
+});
+
+sharedObserver.observe(
+  document.getElementById('sharedResult'),
+  {
+    childList:true,
+    subtree:true,
+    characterData:true
+  }
+);
+
+</script>
+
+</body>
+</html>
